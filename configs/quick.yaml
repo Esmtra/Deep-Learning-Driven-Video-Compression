@@ -1,0 +1,22 @@
+# Fast smoke test on a few images (about a minute on CPU). Same layout as default.yaml.
+
+data:
+  train_dir: ../Dataset/flicker8k/train
+  test_dir: ../Dataset/flicker8k/test
+  image_size: [200, 200]
+  n_train: 200
+  n_test: 50
+  seed: 42
+
+output:
+  dir: results/quick
+  n_samples: 3
+
+methods:
+  - {name: jpeg, params: {quality: 50}}
+  - {name: dct, params: {threshold: 50}}
+  - {name: wavelet, params: {threshold: 50}}
+  - {name: svd, params: {k: 40}}
+  - {name: pca, params: {n_components: 30}}
+  - {name: kmeans, params: {n_clusters: 4}}
+  - {name: cnn, params: {latent_dim: 512, epochs: 3, batch_size: 16}}
