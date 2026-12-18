@@ -30,7 +30,10 @@ Each method is scored on **quality** (PSNR, SSIM) and **rate** (bits per pixel, 
 │   │   └── dl.py             # CNN autoencoder (TensorFlow)
 │   ├── evaluation.py         # run methods, build the results table
 │   └── visualization.py      # sample grids, bar charts, rate-distortion curves
-├── scripts/run_benchmark.py  # command-line entry point
+├── scripts/
+│   ├── run_benchmark.py      # command-line entry point
+│   └── make_report_assets.py # tables and figures for the report, from results/
+├── report/                   # final report (LaTeX source, figures, generated tables, PDF)
 ├── notebooks/
 │   ├── compression_walkthrough.ipynb   # step-by-step version of the experiment
 │   └── legacy_midterm.ipynb            # original midterm notebook (kept for reference)
@@ -44,18 +47,19 @@ Each method is scored on **quality** (PSNR, SSIM) and **rate** (bits per pixel, 
 pip install -r requirements.txt        # or: pip install -e ".[dl,dev]"
 ```
 
-Place Flickr8k next to the project (or edit the paths in `configs/*.yaml`):
-
-```
-../Dataset/flicker8k/train/   # 7,091 images
-../Dataset/flicker8k/test/    # 1,000 images
-```
+Download Flickr8k (8,091 images) and point `data.image_dir` in `configs/*.yaml` at its image
+folder (default: `../../Flickr8k/Images`, relative to the project). The folder is split with a
+fixed seed (42) into 1,000 test images and a training pool, from which 2,000 training images
+are sampled. The file lists are saved with the results (`split_train.txt`, `split_test.txt`).
+The images belong to their Flickr owners and are not included in this repository.
 
 ## Usage
 
 ```bash
 python scripts/run_benchmark.py --config configs/default.yaml     # full run
 python scripts/run_benchmark.py --config configs/quick.yaml       # quick check
+python scripts/run_benchmark.py --config configs/jpeg_sweep.yaml  # dense JPEG reference curve
+python scripts/make_report_assets.py                              # report tables + figures
 python scripts/run_benchmark.py --only dct svd                    # a subset of methods
 python scripts/run_benchmark.py --skip cnn                        # without TensorFlow
 python scripts/run_benchmark.py --synthetic                       # no dataset needed
@@ -69,7 +73,7 @@ From Python:
 
 ```python
 from imgcompress import build, data, metrics
-test = data.load_split("../Dataset/flicker8k/test", n=100)
+test = data.load_images(data.list_images("../../Flickr8k/Images")[:100])
 codec = build("svd", k=40)
 recon, sizes = codec.round_trip(test)
 print(metrics.quality_report(test, recon), sum(sizes) / len(sizes), "bytes/image")

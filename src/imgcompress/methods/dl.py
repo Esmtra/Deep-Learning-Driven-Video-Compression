@@ -95,7 +95,7 @@ class CNNCompressor(Compressor):
     def __init__(self, latent_dim: int = 512, epochs: int = 20, batch_size: int = 16,
                  learning_rate: float = 1e-3, ssim_weight: float = 0.5, bottleneck_channels: int = 16,
                  validation_split: float = 0.1, seed: int = 0, verbose: int = 1):
-        super().__init__(latent_dim=latent_dim)
+        super().__init__(latent_dim=latent_dim, **({} if ssim_weight == 0.5 else {"ssim_weight": ssim_weight}))
         self.cfg = dict(latent_dim=latent_dim, epochs=epochs, batch_size=batch_size,
                         learning_rate=learning_rate, ssim_weight=ssim_weight,
                         bottleneck_channels=bottleneck_channels, validation_split=validation_split,

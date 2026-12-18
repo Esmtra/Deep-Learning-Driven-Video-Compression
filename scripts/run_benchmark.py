@@ -8,9 +8,11 @@ Examples (from the project root):
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from pathlib import Path
 
+import numpy as np
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -30,6 +32,22 @@ def parse_args() -> argparse.Namespace:
     return p.parse_args()
 
 
+def _safe(label: str) -> str:
+    """File-name-safe version of a method label, e.g. 'svd(k=40)' -> 'svd_k40'."""
+    return label.replace(" ", "").replace("(", "_").replace(")", "").replace(",", "_").replace("=", "")
+
+
+def split_paths(d: dict) -> tuple[list[Path], list[Path]]:
+    """Train/test file lists: either two folders, or one folder split with a fixed seed."""
+    if "image_dir" in d:
+        train_all, test_all = data.train_test_split(data.list_images(ROOT / d["image_dir"]),
+                                                    d["test_size"], seed=d["seed"])
+    else:
+        train_all, test_all = data.list_images(ROOT / d["train_dir"]), data.list_images(ROOT / d["test_dir"])
+    return (data.sample_paths(train_all, d.get("n_train"), seed=d["seed"]),
+            data.sample_paths(test_all, d.get("n_test"), seed=d["seed"] + 1))
+
+
 def main() -> None:
     args = parse_args()
     cfg = yaml.safe_load(Path(args.config).read_text())
@@ -40,8 +58,9 @@ def main() -> None:
         train = data.synthetic_images(64, size=64, seed=d["seed"])
         test = data.synthetic_images(16, size=64, seed=d["seed"] + 1)
     else:
-        train = data.load_split(ROOT / d["train_dir"], d["n_train"], size, seed=d["seed"])
-        test = data.load_split(ROOT / d["test_dir"], d["n_test"], size, seed=d["seed"] + 1)
+        train_paths, test_paths = split_paths(d)
+        train = data.load_images(train_paths, size)
+        test = data.load_images(test_paths, size)
     print(f"[data] train {train.shape}, test {test.shape}")
 
     specs = [s for s in cfg["methods"]
@@ -50,16 +69,28 @@ def main() -> None:
 
     out = Path(args.out or ROOT / cfg["output"]["dir"])
     df = save_results(results, out, config=cfg)
+    if not args.synthetic:  # record exactly which files were used
+        (out / "split_train.txt").write_text("\n".join(p.name for p in train_paths))
+        (out / "split_test.txt").write_text("\n".join(p.name for p in test_paths))
+
+    histories = {r.compressor.label: r.compressor.history for r in results if getattr(r.compressor, "history", None)}
+    if histories:
+        (out / "training_history.json").write_text(json.dumps(histories, indent=2))
+    np.save(out / "test_samples.npy", test[:12])
+    for r in results:  # small sample of reconstructions, for re-making figures later
+        np.save(out / f"recon_{_safe(r.compressor.label)}.npy", r.reconstructions[:12])
 
     n = min(cfg["output"].get("n_samples", 6), len(test))
     fig_dir = out / "figures"
     visualization.show_grid(list(test[:n]), save_to=fig_dir / "originals.png", show=False)
     for r in results:
-        safe = r.compressor.label.replace(" ", "").replace("(", "_").replace(")", "").replace(",", "_").replace("=", "")
-        visualization.show_grid(list(r.reconstructions[:n]), save_to=fig_dir / f"samples_{safe}.png", show=False)
+        visualization.show_grid(list(r.reconstructions[:n]), save_to=fig_dir / f"samples_{_safe(r.compressor.label)}.png",
+                                show=False)
     # one comparison grid using the first setting of each method
+    # (specs marked `compare: true` in the config, otherwise the first setting of each method)
     first = {}
-    for r in results:
+    marked = [r for r, sp in zip(results, specs) if sp.get("compare")]
+    for r in marked or results:
         first.setdefault(r.compressor.name, r.reconstructions)
     visualization.compare_methods(test, first, indices=range(min(3, len(test))),
                                   save_to=fig_dir / "comparison.png", show=False)

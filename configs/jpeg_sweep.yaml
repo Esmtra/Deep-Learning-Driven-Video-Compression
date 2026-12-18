@@ -1,0 +1,24 @@
+# Dense JPEG quality sweep (the reference rate-distortion curve). Same data split as default.yaml.
+
+data:
+  image_dir: ../../Flickr8k/Images
+  test_size: 1000
+  image_size: [200, 200]
+  n_train: 2000
+  n_test: 1000
+  seed: 42
+
+output:
+  dir: results/jpeg_sweep
+  n_samples: 6
+
+methods:
+  - {name: jpeg, params: {quality: 2}}
+  - {name: jpeg, params: {quality: 5}}
+  - {name: jpeg, params: {quality: 10}}
+  - {name: jpeg, params: {quality: 20}}
+  - {name: jpeg, params: {quality: 30}}
+  - {name: jpeg, params: {quality: 50}}
+  - {name: jpeg, params: {quality: 70}}
+  - {name: jpeg, params: {quality: 90}}
+  - {name: jpeg, params: {quality: 95}}

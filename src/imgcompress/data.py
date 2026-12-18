@@ -35,6 +35,15 @@ def sample_paths(paths: Sequence[Path], n: int | None, seed: int = 0) -> list[Pa
     return random.Random(seed).sample(paths, n)
 
 
+def train_test_split(paths: Sequence[Path], n_test: int, seed: int = 0) -> tuple[list[Path], list[Path]]:
+    """Deterministic, disjoint split of a single image folder into (train, test) path lists."""
+    paths = sorted(paths)
+    if n_test >= len(paths):
+        raise ValueError(f"n_test={n_test} leaves no training images (only {len(paths)} found).")
+    shuffled = random.Random(seed).sample(paths, len(paths))
+    return sorted(shuffled[n_test:]), sorted(shuffled[:n_test])
+
+
 def load_image(path: str | os.PathLike, size: tuple[int, int], grayscale: bool = True) -> np.ndarray:
     """Load one image, resize it to ``size`` = (width, height) and return a uint8 array."""
     with Image.open(path) as img:

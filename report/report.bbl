@@ -1,0 +1,172 @@
+\begin{thebibliography}{25}
+\providecommand{\natexlab}[1]{#1}
+\providecommand{\url}[1]{\texttt{#1}}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{doi: #1}\else
+  \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
+
+\bibitem[Wiegand et~al.(2003)Wiegand, Sullivan, Bj{\o}ntegaard, and
+  Luthra]{wiegand2003h264}
+Thomas Wiegand, Gary~J. Sullivan, Gisle Bj{\o}ntegaard, and Ajay Luthra.
+\newblock Overview of the {H.264/AVC} video coding standard.
+\newblock \emph{IEEE Transactions on Circuits and Systems for Video
+  Technology}, 13\penalty0 (7):\penalty0 560--576, 2003.
+
+\bibitem[Lu et~al.(2019)Lu, Ouyang, Xu, Zhang, Cai, and Gao]{lu2019dvc}
+Guo Lu, Wanli Ouyang, Dong Xu, Xiaoyun Zhang, Chunlei Cai, and Zhiyong Gao.
+\newblock {DVC}: An end-to-end deep video compression framework.
+\newblock In \emph{Proceedings of the IEEE/CVF Conference on Computer Vision
+  and Pattern Recognition (CVPR)}, pages 11006--11015, 2019.
+
+\bibitem[Li et~al.(2023)Li, Li, and Lu]{li2023dcvcdc}
+Jiahao Li, Bin Li, and Yan Lu.
+\newblock Neural video compression with diverse contexts.
+\newblock In \emph{Proceedings of the IEEE/CVF Conference on Computer Vision
+  and Pattern Recognition (CVPR)}, pages 22616--22626, 2023.
+
+\bibitem[Gonzalez and Woods(2018)]{gonzalez2018dip}
+Rafael~C. Gonzalez and Richard~E. Woods.
+\newblock \emph{Digital Image Processing}.
+\newblock Pearson, 4th edition, 2018.
+
+\bibitem[Wallace(1992)]{wallace1992jpeg}
+Gregory~K. Wallace.
+\newblock The {JPEG} still picture compression standard.
+\newblock \emph{IEEE Transactions on Consumer Electronics}, 38\penalty0
+  (1):\penalty0 xviii--xxxiv, 1992.
+
+\bibitem[Ahmed et~al.(1974)Ahmed, Natarajan, and Rao]{ahmed1974dct}
+Nasir Ahmed, T.~Natarajan, and Kamisetty~R. Rao.
+\newblock Discrete cosine transform.
+\newblock \emph{IEEE Transactions on Computers}, C-23\penalty0 (1):\penalty0
+  90--93, 1974.
+
+\bibitem[Mallat(1989)]{mallat1989wavelet}
+Stephane~G. Mallat.
+\newblock A theory for multiresolution signal decomposition: The wavelet
+  representation.
+\newblock \emph{IEEE Transactions on Pattern Analysis and Machine
+  Intelligence}, 11\penalty0 (7):\penalty0 674--693, 1989.
+
+\bibitem[Skodras et~al.(2001)Skodras, Christopoulos, and
+  Ebrahimi]{skodras2001jpeg2000}
+Athanassios Skodras, Charilaos Christopoulos, and Touradj Ebrahimi.
+\newblock The {JPEG} 2000 still image compression standard.
+\newblock \emph{IEEE Signal Processing Magazine}, 18\penalty0 (5):\penalty0
+  36--58, 2001.
+
+\bibitem[Andrews and Patterson(1976)]{andrews1976svd}
+Harry~C. Andrews and Claude~L. Patterson.
+\newblock Singular value decompositions and digital image processing.
+\newblock \emph{IEEE Transactions on Acoustics, Speech, and Signal Processing},
+  24\penalty0 (1):\penalty0 26--53, 1976.
+
+\bibitem[Dony and Haykin(1995)]{dony1995neural}
+Robert~D. Dony and Simon Haykin.
+\newblock Neural network approaches to image compression.
+\newblock \emph{Proceedings of the IEEE}, 83\penalty0 (2):\penalty0 288--303,
+  1995.
+
+\bibitem[Gersho and Gray(1992)]{gersho1992vq}
+Allen Gersho and Robert~M. Gray.
+\newblock \emph{Vector Quantization and Signal Compression}.
+\newblock Kluwer Academic Publishers, 1992.
+
+\bibitem[Theis et~al.(2017)Theis, Shi, Cunningham, and
+  Husz{\'a}r]{theis2017cae}
+Lucas Theis, Wenzhe Shi, Andrew Cunningham, and Ferenc Husz{\'a}r.
+\newblock Lossy image compression with compressive autoencoders.
+\newblock In \emph{International Conference on Learning Representations
+  (ICLR)}, 2017.
+
+\bibitem[Ball{\'e} et~al.(2018)Ball{\'e}, Minnen, Singh, Hwang, and
+  Johnston]{balle2018hyperprior}
+Johannes Ball{\'e}, David Minnen, Saurabh Singh, Sung~Jin Hwang, and Nick
+  Johnston.
+\newblock Variational image compression with a scale hyperprior.
+\newblock In \emph{International Conference on Learning Representations
+  (ICLR)}, 2018.
+
+\bibitem[Minnen et~al.(2018)Minnen, Ball{\'e}, and Toderici]{minnen2018joint}
+David Minnen, Johannes Ball{\'e}, and George Toderici.
+\newblock Joint autoregressive and hierarchical priors for learned image
+  compression.
+\newblock In \emph{Advances in Neural Information Processing Systems
+  (NeurIPS)}, volume~31, 2018.
+
+\bibitem[Cheng et~al.(2020)Cheng, Sun, Takeuchi, and Katto]{cheng2020gmm}
+Zhengxue Cheng, Heming Sun, Masaru Takeuchi, and Jiro Katto.
+\newblock Learned image compression with discretized {G}aussian mixture
+  likelihoods and attention modules.
+\newblock In \emph{Proceedings of the IEEE/CVF Conference on Computer Vision
+  and Pattern Recognition (CVPR)}, pages 7939--7948, 2020.
+
+\bibitem[He et~al.(2022)He, Yang, Peng, Ma, Qin, and Wang]{he2022elic}
+Dailan He, Ziming Yang, Weikun Peng, Rui Ma, Hongwei Qin, and Yan Wang.
+\newblock {ELIC}: Efficient learned image compression with unevenly grouped
+  space-channel contextual adaptive coding.
+\newblock In \emph{Proceedings of the IEEE/CVF Conference on Computer Vision
+  and Pattern Recognition (CVPR)}, pages 5718--5727, 2022.
+
+\bibitem[Liu et~al.(2023)Liu, Sun, and Katto]{liu2023tcm}
+Jinming Liu, Heming Sun, and Jiro Katto.
+\newblock Learned image compression with mixed transformer-{CNN} architectures.
+\newblock In \emph{Proceedings of the IEEE/CVF Conference on Computer Vision
+  and Pattern Recognition (CVPR)}, pages 14388--14397, 2023.
+
+\bibitem[Jiang et~al.(2023)Jiang, Yang, Zhai, Ning, Gao, and
+  Wang]{jiang2023mlic}
+Wei Jiang, Jiayu Yang, Yongqi Zhai, Peirong Ning, Feng Gao, and Ronggang Wang.
+\newblock {MLIC}: Multi-reference entropy model for learned image compression.
+\newblock In \emph{Proceedings of the 31st ACM International Conference on
+  Multimedia}, pages 7618--7627, 2023.
+
+\bibitem[Mentzer et~al.(2020)Mentzer, Toderici, Tschannen, and
+  Agustsson]{mentzer2020hific}
+Fabian Mentzer, George Toderici, Michael Tschannen, and Eirikur Agustsson.
+\newblock High-fidelity generative image compression.
+\newblock In \emph{Advances in Neural Information Processing Systems
+  (NeurIPS)}, volume~33, 2020.
+
+\bibitem[Yang and Mandt(2023)]{yang2023diffusion}
+Ruihan Yang and Stephan Mandt.
+\newblock Lossy image compression with conditional diffusion models.
+\newblock In \emph{Advances in Neural Information Processing Systems
+  (NeurIPS)}, volume~36, 2023.
+
+\bibitem[B{\'e}gaint et~al.(2020)B{\'e}gaint, Racap{\'e}, Feltman, and
+  Pushparaja]{begaint2020compressai}
+Jean B{\'e}gaint, Fabien Racap{\'e}, Simon Feltman, and Akshay Pushparaja.
+\newblock {CompressAI}: a {PyTorch} library and evaluation platform for
+  end-to-end compression research.
+\newblock \emph{arXiv preprint arXiv:2011.03029}, 2020.
+
+\bibitem[Wang et~al.(2004)Wang, Bovik, Sheikh, and Simoncelli]{wang2004ssim}
+Zhou Wang, Alan~C. Bovik, Hamid~R. Sheikh, and Eero~P. Simoncelli.
+\newblock Image quality assessment: From error visibility to structural
+  similarity.
+\newblock \emph{IEEE Transactions on Image Processing}, 13\penalty0
+  (4):\penalty0 600--612, 2004.
+
+\bibitem[Kingma and Ba(2015)]{kingma2015adam}
+Diederik~P. Kingma and Jimmy Ba.
+\newblock Adam: A method for stochastic optimization.
+\newblock In \emph{International Conference on Learning Representations
+  (ICLR)}, 2015.
+
+\bibitem[Hodosh et~al.(2013)Hodosh, Young, and Hockenmaier]{hodosh2013flickr8k}
+Micah Hodosh, Peter Young, and Julia Hockenmaier.
+\newblock Framing image description as a ranking task: Data, models and
+  evaluation metrics.
+\newblock \emph{Journal of Artificial Intelligence Research}, 47:\penalty0
+  853--899, 2013.
+
+\bibitem[Lee et~al.(2019)Lee, Gommers, Waselewski, Wohlfahrt, and
+  O'Leary]{lee2019pywavelets}
+Gregory~R. Lee, Ralf Gommers, Filip Waselewski, Kai Wohlfahrt, and Aaron
+  O'Leary.
+\newblock {PyWavelets}: A {P}ython package for wavelet analysis.
+\newblock \emph{Journal of Open Source Software}, 4\penalty0 (36):\penalty0
+  1237, 2019.
+
+\end{thebibliography}

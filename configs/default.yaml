@@ -2,8 +2,8 @@
 # and a sweep of each method's main parameter to draw rate-distortion curves.
 
 data:
-  train_dir: ../Dataset/flicker8k/train   # relative to the project root
-  test_dir: ../Dataset/flicker8k/test
+  image_dir: ../../Flickr8k/Images      # relative to the project root (8,091 images)
+  test_size: 1000                        # held-out test images (fixed seeded split)
   image_size: [200, 200]                 # width, height (must be divisible by 8 for the CNN)
   n_train: 2000                          # images used to fit PCA / K-Means / CNN (null = all)
   n_test: 1000                           # images used for evaluation (null = all)
@@ -16,27 +16,30 @@ output:
 methods:
   # reference codec
   - {name: jpeg, params: {quality: 10}}
-  - {name: jpeg, params: {quality: 50}}
+  - {name: jpeg, params: {quality: 50}, compare: true}
   - {name: jpeg, params: {quality: 90}}
 
   # classical
   - {name: dct, params: {threshold: 20}}
-  - {name: dct, params: {threshold: 50}}          # midterm setting
+  - {name: dct, params: {threshold: 50}, compare: true}          # midterm setting
   - {name: dct, params: {threshold: 100}}
-  - {name: wavelet, params: {wavelet: haar, level: 1, threshold: 50}}   # midterm setting
+  - {name: wavelet, params: {wavelet: haar, level: 1, threshold: 50}, compare: true}   # midterm setting
   - {name: wavelet, params: {wavelet: haar, level: 3, threshold: 20}}
   - {name: wavelet, params: {wavelet: haar, level: 3, threshold: 50}}
   - {name: svd, params: {k: 10}}
   - {name: svd, params: {k: 20}}
-  - {name: svd, params: {k: 40}}                  # midterm setting
+  - {name: svd, params: {k: 40}, compare: true}                  # midterm setting
 
   # machine learning
-  - {name: pca, params: {n_components: 30}}       # midterm setting
+  - {name: pca, params: {n_components: 30}, compare: true}       # midterm setting
   - {name: pca, params: {n_components: 100}}
   - {name: pca, params: {n_components: 300}}
   - {name: kmeans, params: {n_clusters: 2}}
-  - {name: kmeans, params: {n_clusters: 4}}       # midterm setting
+  - {name: kmeans, params: {n_clusters: 4}, compare: true}       # midterm setting
   - {name: kmeans, params: {n_clusters: 8}}
 
-  # deep learning
-  - {name: cnn, params: {latent_dim: 512, epochs: 20, batch_size: 16}}
+  # deep learning: main model + ablation (loss function and latent size)
+  - {name: cnn, params: {latent_dim: 512, ssim_weight: 0.5, epochs: 15, batch_size: 16}, compare: true}  # main
+  - {name: cnn, params: {latent_dim: 512, ssim_weight: 0.0, epochs: 15, batch_size: 16}}  # ablation: MSE-only loss
+  - {name: cnn, params: {latent_dim: 128, ssim_weight: 0.5, epochs: 15, batch_size: 16}}  # ablation: smaller latent
+  - {name: cnn, params: {latent_dim: 2048, ssim_weight: 0.5, epochs: 15, batch_size: 16}} # ablation: larger latent

@@ -1,0 +1,609 @@
+\documentclass[11pt]{article}
+
+% ============================================================
+% Milestone 3 -- Final Report
+% DIP Project (course template, Section 6.3) -- single-author project
+% ============================================================
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage[round]{natbib}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true, linkcolor=blue!50!black, citecolor=blue!50!black, urlcolor=blue!50!black}
+% enumitem is loaded only if installed (Overleaf has it); list spacing is set once here
+\IfFileExists{enumitem.sty}{\usepackage{enumitem}\setlist{leftmargin=*,itemsep=2pt}}{}
+\usepackage{xcolor}
+\IfFileExists{caption.sty}{\usepackage{caption}\usepackage{subcaption}}{}
+% additions to the template
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+
+\newcommand{\todo}[1]{\textcolor{red}{\textbf{[TODO: #1]}}}
+\input{generated/numbers.tex}
+
+\title{\LARGE Deep Learning-Driven Video Compression:\\ A Corrected, Rate-Measured Comparison of Classical,\\ Machine-Learning and Autoencoder Frame Codecs \\[4pt]
+\large Final Report}
+\author{
+  Eslam Sayed Rady Abbas Mtrawy \\
+  Student ID: 2301468
+}
+\date{Milestone 3 --- December 2026 \\{} CSE 681 --- Digital Image Processing \& Video Processing}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Video codecs are built around an intra-frame coder, so we compare lossy single-frame
+codecs from three families: classical transforms (whole-image DCT, Haar wavelet, SVD),
+classical machine learning (PCA, K-Means grey-level quantisation) and a convolutional
+autoencoder, against a JPEG reference curve. The comparison uses 1{,}000 Flickr8k test
+images (grayscale, $200\times200$). Our midterm study computed PSNR in 8-bit
+arithmetic, which put a 24.1\,dB floor under every value, and it measured storage on
+re-saved JPEG files rather than on what each codec stores. We fixed both problems and
+measured the rate as the entropy-coded payload of each codec, in bits per pixel. We
+swept every method's parameter into a rate--distortion curve and ran an ablation on the
+autoencoder's loss and latent size. With the corrected protocol, no method beats JPEG at
+matched rate. The smallest gap is 2.9\,dB (PCA, $k{=}300$, but only at 19.4\,dB);
+at usable quality the closest method is K-Means with $K{=}8$, 4.5\,dB below JPEG. The
+classical transforms need about 2--7$\times$ more bits than JPEG for the same PSNR. PCA and
+the autoencoder reach very high compression ratios (137--444$\times$), but only at
+15.8--19.4\,dB. The midterm reported $\approx$28.5\,dB for these methods; that value was
+an artefact of the PSNR bug. In the ablation, the autoencoder's latent size has a
+consistent but small effect, and an MSE-only loss gives higher PSNR but a less sparse
+latent that costs twice the bits. We conclude that a reconstruction-only autoencoder
+without quantisation and a learned entropy model is not a competitive codec.
+\end{abstract}
+
+% =====================================================================
+\section{Introduction}
+\label{sec:intro}
+% =====================================================================
+Every frame of a video, and every photo on a phone or a server, is stored and sent in
+compressed form, so the trade-off between \emph{how many bits} an image costs and
+\emph{how much quality} survives decoding is one of the central problems of image
+processing. Video codecs such as H.264/AVC \citep{wiegand2003h264} and learned video
+codecs \citep{lu2019dvc,li2023dcvcdc} all contain an \emph{intra} (single-frame) coder
+at their core, and the course material on transform coding (DCT, wavelets, the JPEG
+pipeline; \citealp{gonzalez2018dip}) is exactly that component. This project studies
+that intra-frame coder: we compare three families of lossy codecs on the same frames
+under one protocol: classical transforms (DCT, discrete wavelet transform, SVD),
+classical machine learning (PCA, K-Means colour quantisation) and a deep convolutional
+autoencoder, with standard JPEG \citep{wallace1992jpeg} as the reference baseline.
+
+Our midterm report compared the same families and concluded that the autoencoder and PCA
+gave ``high compression ratios'' at ``acceptable'' quality. On re-examination we found
+that two parts of the midterm protocol made those conclusions unreliable:
+\begin{enumerate}
+  \item \textbf{PSNR was computed in 8-bit integer arithmetic.} The term
+  $(x-\hat x)^2$ was evaluated on \texttt{uint8} arrays, where both the subtraction and
+  the square wrap modulo 256. Every per-pixel error was therefore replaced by
+  $d^2 \bmod 256$, which caps the MSE at 255 and puts a floor of
+  $10\log_{10}(255^2/255)\approx 24.1$\,dB under \emph{every} PSNR value. This is why
+  methods of very different quality (PCA, K-Means, CNN) all scored $\approx$28.5\,dB in the midterm.
+  \item \textbf{The rate was not the codec's rate.} ``Storage savings'' were measured by
+  re-saving the \emph{reconstructed} images as JPEG files and comparing folder sizes.
+  That measures how well JPEG compresses each method's output, not how many bits the
+  method itself needs, and it produced impossible results such as K-Means
+  \emph{increasing} storage by 18\%.
+\end{enumerate}
+
+In this final milestone we (i) restructured the code into a tested Python package with a
+single codec interface; (ii) fixed the PSNR computation and added a regression test for it;
+(iii) measured the rate as the size of each codec's actual payload (the
+coefficients, latent vector or indices it must store), in bits per pixel (bpp);
+(iv) replaced the single operating point per method with parameter sweeps, so every
+method is a rate--distortion (RD) curve compared against a dense JPEG curve at matched
+bpp; (v) fixed an out-of-memory failure in the autoencoder; and (vi) ran an ablation on
+the autoencoder's loss function and latent size.
+
+\paragraph{Summary of findings.}
+\begin{itemize}
+  \item The PSNR bug explains almost all of the midterm's ranking. Under the old formula,
+  PCA, K-Means and the autoencoder all scored $\approx$28.5\,dB. The corrected values are
+  16.9, 23.0 and 16.3\,dB, and every method's corrected PSNR is lower than its midterm value
+  (Table~\ref{tab:midterm}).
+  \item JPEG is the best codec at every rate it can reach (0.22--3.8\,bpp). At usable
+  quality the closest method at matched rate is K-Means with $K{=}8$ ($-4.5$\,dB at
+  28.9\,dB); PCA with $k{=}300$ comes within 2.9\,dB, but only at 19.4\,dB. The whole-image
+  DCT, wavelet and SVD codecs need $2$--$7\times$ more bits than JPEG for the same PSNR.
+  SVD is the most expensive, because it stores its own basis.
+  \item PCA and the autoencoder are the only codecs below JPEG's minimum rate. They reach
+  0.02--0.28\,bpp, but at 15.8--19.4\,dB and SSIM $\approx$0.3, and their reconstructions
+  are blurred to the point that scene content is barely recognisable
+  (Figure~\ref{fig:qual}). The autoencoder is not better than linear PCA on either PSNR
+  or rate.
+  \item The ablation finds that increasing the latent size $d$ from 128 to 2048 raises
+  PSNR by only 1.3\,dB for $16\times$ the rate. Removing the SSIM term raises PSNR by
+  0.6\,dB, but it also doubles the rate, because the ReLU latent becomes less sparse and
+  zlib compresses it less.
+\end{itemize}
+
+% =====================================================================
+\section{Related Work}
+\label{sec:related}
+% =====================================================================
+\paragraph{Classical transform coding.}
+Transform coding concentrates the energy of an image into few coefficients and then
+quantises and entropy-codes them. The DCT \citep{ahmed1974dct} is the transform inside
+JPEG \citep{wallace1992jpeg}, applied to $8\times8$ blocks followed by perceptual
+quantisation tables and Huffman coding. The wavelet representation \citep{mallat1989wavelet}
+gives a multi-resolution decomposition that avoids blocking artefacts and underlies
+JPEG~2000 \citep{skodras2001jpeg2000}. The SVD gives the optimal rank-$k$ approximation
+of the image matrix in the Frobenius norm \citep{andrews1976svd}; it is optimal for a
+\emph{given} image but must transmit its own basis vectors, which, as we show, makes it
+expensive in bits.
+
+\paragraph{Learned linear and clustering codecs.}
+PCA (the Karhunen--Lo\`eve transform) learns a basis from training data that is optimal
+in mean-squared error for that data distribution; its use for image coding and its
+relation to linear neural networks are reviewed by \citet{dony1995neural}. K-Means is the
+classical design algorithm for (vector) quantisers \citep{gersho1992vq}; applied to scalar
+pixel intensities, as here, it becomes a learned grey-level palette.
+
+\paragraph{End-to-end learned image compression.}
+\citet{theis2017cae} showed that compressive autoencoders trained for rate and distortion
+can compete with JPEG~2000. \citet{balle2018hyperprior} introduced the scale hyperprior,
+modelling the latent distribution with side information so that it can be entropy-coded
+efficiently, and \citet{minnen2018joint} added an autoregressive context model;
+\citet{cheng2020gmm} used Gaussian-mixture likelihoods and attention. Recent work improves
+the transform and the entropy model while keeping decoding practical: ELIC
+\citep{he2022elic} uses uneven channel-group contexts, \citet{liu2023tcm} mix transformer
+and CNN blocks, and MLIC \citep{jiang2023mlic} combines several context references.
+Generative decoders trade fidelity for realism at very low rates, using GANs
+\citep{mentzer2020hific} or diffusion models \citep{yang2023diffusion}. CompressAI
+\citep{begaint2020compressai} provides reference implementations of many of these models.
+All of these share two ingredients our autoencoder lacks: a \emph{quantised} latent and a
+\emph{learned entropy model} trained jointly with a rate term. Our study isolates what a
+plain reconstruction-trained autoencoder achieves without them.
+
+\paragraph{Video.}
+Standard video codecs \citep{wiegand2003h264} and learned ones \citep{lu2019dvc,li2023dcvcdc}
+add motion-compensated prediction across frames on top of an intra coder. We evaluate
+intra coding only (every frame coded independently); Section~\ref{sec:discussion}
+discusses what this leaves out.
+
+\paragraph{Quality metrics.} We report PSNR and SSIM \citep{wang2004ssim}; SSIM is also
+part of the autoencoder's training loss.
+
+% =====================================================================
+\section{Method}
+\label{sec:method}
+% =====================================================================
+Every codec implements the same interface (Figure~\ref{fig:arch}a): an optional
+\texttt{fit} on training images, an \texttt{encode} that turns one $H\times W$ 8-bit
+grayscale image $x$ into a \emph{payload} (a set of small arrays: exactly what would be
+stored), and a \texttt{decode} that rebuilds $\hat x$ from the payload. The rate is the
+size of the payload after a generic lossless entropy coder (zlib, level 9), so all
+methods are measured by the same rule; JPEG's output is already entropy-coded and is
+counted as the full file, headers included. Information shared by all images (the PCA
+basis, the K-Means palette, the decoder weights) is reported separately as
+\emph{model size} and is not charged per image.
+
+\begin{figure}[t]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[font=\small, node distance=4mm and 6mm,
+  box/.style={draw, rounded corners=2pt, minimum height=7mm, align=center, fill=blue!6},
+  data/.style={draw, minimum height=7mm, align=center, fill=gray!10},
+  arr/.style={-{Stealth[length=2mm]}}]
+% (a) common pipeline
+\node[data] (x) {image $x$\\ $200{\times}200$, 8-bit};
+\node[box, right=of x] (enc) {\texttt{encode}\\ transform / project\\ / quantise};
+\node[data, right=of enc] (p) {payload\\ (stored bits)};
+\node[box, right=of p] (dec) {\texttt{decode}};
+\node[data, right=of dec] (xh) {$\hat x$};
+\draw[arr] (x) -- (enc); \draw[arr] (enc) -- (p); \draw[arr] (p) -- (dec); \draw[arr] (dec) -- (xh);
+\node[below=2mm of p, align=center, font=\footnotesize] (rate) {rate $=8\,|\mathrm{zlib}(\text{payload})|/(HW)$ bpp};
+\node[above=2mm of enc, align=center, font=\footnotesize] (fit) {\texttt{fit} on training images (PCA, K-Means, CNN)};
+\node[anchor=west, font=\bfseries] at ([xshift=-6mm,yshift=9mm]x.north west) {(a)};
+% (b) autoencoder
+\begin{scope}[yshift=-2.6cm]
+\node[data] (i) {$200{\times}200{\times}1$};
+\node[box, right=4mm of i] (c1) {Conv 32\\ $\downarrow2$};
+\node[box, right=3mm of c1] (c2) {Conv 64\\ $\downarrow2$};
+\node[box, right=3mm of c2] (c3) {Conv 128\\ $\downarrow2$};
+\node[box, right=3mm of c3, fill=orange!15] (b) {$1{\times}1$ Conv 16\\ $25{\times}25{\times}16$};
+\node[box, right=3mm of b, fill=red!12] (z) {Dense\\ $z\in\mathbb{R}^{d}$};
+\node[box, right=3mm of z] (dd) {Dense +\\ reshape};
+\node[box, right=3mm of dd] (u) {3$\times$ TConv\\ $\uparrow2$};
+\node[data, right=3mm of u] (o) {$\hat x$\\ sigmoid};
+\foreach \a/\b in {i/c1,c1/c2,c2/c3,c3/b,b/z,z/dd,dd/u,u/o} \draw[arr] (\a) -- (\b);
+\node[below=1mm of z, font=\footnotesize, align=center] {stored as $d$ float16};
+\node[anchor=west, font=\bfseries] at ([xshift=-6mm,yshift=6mm]i.north west) {(b)};
+\end{scope}
+\end{tikzpicture}}
+\caption{(a) The common codec interface used by every method; the rate is measured on
+the payload, not on the reconstructed image. (b) The convolutional autoencoder. Each
+encoder block is Conv$3{\times}3$ $\rightarrow$ LeakyReLU(0.1) $\rightarrow$ BatchNorm
+$\rightarrow$ MaxPool; the decoder mirrors it with transposed convolutions and
+upsampling. The orange $1{\times}1$ bottleneck is new since the midterm.}
+\label{fig:arch}
+\end{figure}
+
+\subsection{Classical codecs}
+\textbf{DCT.} We take the orthonormal 2-D DCT of the whole image, $C=\mathrm{DCT}(x)$,
+set coefficients with $|C_{uv}|<T$ to zero, round the rest to integers (step 1), and store
+the resulting sparse integer array; $\hat x=\mathrm{IDCT}(C)$. The threshold $T$ controls
+the rate (midterm setting $T=50$; swept over $T\in\{20,50,100\}$).
+
+\textbf{Wavelet.} A $J$-level 2-D DWT (Haar) splits $x$ into one approximation band and
+$3J$ detail bands. Detail coefficients with magnitude below $T$ are zeroed, the
+approximation band is always kept, and all coefficients are rounded to integers
+(midterm setting $J=1$, $T=50$; also $J=3$ with $T\in\{20,50\}$).
+
+\textbf{SVD.} With $x=U\Sigma V^\top$ we keep the $k$ largest singular values and store
+$U_{:,1:k}$ and $V_{:,1:k}$ in float16 and $\sigma_{1:k}$ in float32, i.e.\ $k(H+W+1)$
+numbers per image; $\hat x=U_k\Sigma_kV_k^\top$ (midterm $k=40$; swept $k\in\{10,20,40\}$).
+
+\textbf{JPEG (reference baseline).} Baseline libjpeg encoding through Pillow at nine quality factors
+($Q=2,5,10,20,30,50,70,90,95$), with the standard quantisation and Huffman tables.
+
+\subsection{Machine-learning codecs}
+\textbf{PCA.} Training images are flattened to vectors in $\mathbb{R}^{HW}$ and PCA with
+$k$ components is fitted (randomised SVD, fixed seed). An image is stored as its $k$
+projection coefficients (float32); $\hat x=\mu+W_k^\top W_k(x-\mu)$. Midterm $k=30$; swept
+$k\in\{30,100,300\}$. Model size: $k\cdot HW+HW$ floats.
+
+\textbf{K-Means.} $K$ grey levels are learned by K-Means on a random sample of
+200{,}000 training pixels ($n_\text{init}=10$, fixed seed). Each pixel is stored as the
+index of its nearest level, packed at $\lceil\log_2K\rceil$ bits per pixel before zlib
+(midterm $K=4$; swept $K\in\{2,4,8\}$).
+
+\subsection{Convolutional autoencoder}
+The architecture is shown in Figure~\ref{fig:arch}b. Compared with the midterm we
+inserted a $1{\times}1$ convolution that reduces the $25{\times}25{\times}128$ feature map
+to 16 channels before the dense layer. With 200$\times$200 inputs this reduces the dense
+layer from 41\,M to 5.1\,M weights (10.5\,M parameters in total for $d=512$), which removed
+the out-of-memory error that stopped midterm training on our hardware. The latent
+$z\in\mathbb{R}^d$ (ReLU activation) is stored in float16. The network is trained to
+reconstruct its input with
+\begin{equation}
+\mathcal{L}(x,\hat x)=\underbrace{\tfrac{1}{HW}\lVert x-\hat x\rVert_2^2}_{\text{MSE}}
++\lambda\,\bigl(1-\mathrm{SSIM}(x,\hat x)\bigr),\qquad \lambda=0.5,
+\label{eq:loss}
+\end{equation}
+on images scaled to $[0,1]$, with Adam \citep{kingma2015adam} (learning rate $10^{-3}$),
+batch size 16, at most 15 epochs, 10\% of the training images held out for validation,
+early stopping with patience 3 (restoring the best weights) and a fixed seed. There is no
+rate term in the loss and the latent is not quantised beyond the float16 cast: the rate is
+set only by $d$.
+
+% =====================================================================
+\section{Experimental Setup}
+\label{sec:setup}
+% =====================================================================
+\subsection{Dataset}
+We use Flickr8k \citep{hodosh2013flickr8k}: 8{,}091 photographs of everyday scenes
+(people, animals, outdoor activities), distributed for research use; the images remain the
+copyright of their Flickr owners and are not redistributed with our code. The single image
+folder is split with a fixed seed (42) into 7{,}091 training and \nTest{} test images; from
+the training part \nTrain{} images are sampled (seed 42) to fit PCA, K-Means and the
+autoencoder. The exact file lists are saved with the results (\texttt{split\_train.txt},
+\texttt{split\_test.txt}). Every image is converted to 8-bit grayscale (ITU-R 601 luma,
+Pillow mode \texttt{L}) and resized to $200\times200$ with bicubic interpolation, the same
+preprocessing as in the midterm. All methods are evaluated on the same \nTest{} test images.
+
+\subsection{Baseline(s)}
+The reference baseline is \textbf{JPEG}, swept over nine quality factors to form an RD
+curve. It is a real, widely deployed codec and its operating points on this data are
+plausible for $200\times200$ grayscale images (e.g.\ about 31\,dB at 1.1\,bpp for $Q=50$).
+The midterm settings of each method are kept as reference points so that the corrected
+numbers can be compared directly with the published midterm numbers
+(Table~\ref{tab:midterm}). We do not reproduce a published learned codec such as
+\citet{balle2018hyperprior}; Section~\ref{sec:discussion} explains how its absence limits
+the conclusions.
+
+\subsection{Metrics \& Protocol}
+\begin{itemize}
+  \item \textbf{PSNR} $=10\log_{10}(255^2/\mathrm{MSE})$, with the MSE computed in float64
+  (100\,dB for identical images), averaged over the test images (mean $\pm$ standard deviation).
+  \item \textbf{SSIM} \citep{wang2004ssim} via scikit-image (default uniform $7{\times}7$ window),
+  \texttt{data\_range}=255.
+  \item \textbf{Rate:} bits per pixel $=8\cdot\text{payload bytes}/(HW)$, averaged over test
+  images; compression ratio $=HW/\text{payload bytes}$ against raw 8-bit grayscale.
+  \item \textbf{Matched-rate comparison:} for each codec we interpolate the JPEG RD curve
+  (linear in $\log$\,bpp) at the codec's own bpp and report
+  $\Delta\mathrm{PSNR}=\mathrm{PSNR}_\text{codec}-\mathrm{PSNR}_\text{JPEG}$. Rates below
+  JPEG's lowest measured point ($Q=2$) are reported as out of range rather than extrapolated.
+  \item \textbf{Runtime:} wall-clock encode+decode time per image and model fitting time, on
+  a 12-thread laptop CPU with no GPU (TensorFlow 2.18, scikit-learn, PyWavelets
+  \citep{lee2019pywavelets}).
+  \item \textbf{Seeds:} one seed (42) for the split, sampling, PCA, K-Means and network
+  initialisation. The script
+  \texttt{scripts/make\_report\_assets.py} regenerates every number and figure in this
+  report from the saved results.
+\end{itemize}
+
+% =====================================================================
+\section{Results}
+\label{sec:results}
+% =====================================================================
+\subsection{Correcting the midterm numbers}
+Table~\ref{tab:midterm} re-evaluates the midterm settings with the corrected protocol, and
+Figure~\ref{fig:psnrbug} shows the effect of the PSNR bug image by image.
+Two effects are visible. First, every corrected PSNR is lower than the published value,
+and the gap is largest for the weakest methods: PCA drops from 28.5 to 16.9\,dB and the
+autoencoder from 28.5 to 16.3\,dB. When we apply the old 8-bit formula to our new
+reconstructions (Figure~\ref{fig:psnrbug}), PCA and the autoencoder again land at
+$\approx$28\,dB, although their true PSNR is 14--19\,dB. This reproduces the midterm
+numbers and confirms that the old ranking came from the measurement and not from the
+methods. SSIM was computed correctly in the midterm, and the corrected SSIM values agree
+with the published ones to within 0.01 for the four methods whose settings did not change.
+Second, the storage savings change completely once the rate is measured on the payload.
+DCT and K-Means, which the midterm ranked as low-saving (K-Means even had a negative
+saving), store 7.0$\times$ and 10.5$\times$ less than raw pixels. SVD with $k{=}40$ saves
+only 26\%, because it stores $k(H+W+1)=16{,}040$ numbers for a $40{,}000$-pixel image.
+
+\begin{table}[h]
+\centering
+\caption{Midterm settings: numbers published in the midterm report versus the corrected
+re-evaluation on \nTest{} test images. ``Saving'' is $1-$(stored size / raw size): in the
+midterm it came from re-saved JPEG files, now it is the codec's own payload.
+$^\dagger$The midterm autoencoder had no bottleneck layer; the corrected row uses the
+architecture of Figure~\ref{fig:arch}b.}
+\label{tab:midterm}
+\small
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+& \multicolumn{3}{c}{\textbf{Midterm report}} & \multicolumn{3}{c}{\textbf{Corrected (this report)}} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+\textbf{Method} & PSNR (dB) & SSIM & Saving (\%) & PSNR (dB) & SSIM & Saving (\%) \\
+\midrule
+\csname @@input\endcsname generated/table_midterm.tex % primitive input (needed inside tabular)
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.48\linewidth]{figures/psnr_bug.pdf}
+\caption{PSNR of 12 test images per method as computed by the midterm code (8-bit
+arithmetic) against the correct value. No old value falls below the 24.1\,dB floor
+(red dashed line), and the lowest-quality reconstructions are overestimated the most: PCA and
+the autoencoder are scored at $\approx$28\,dB whatever their true PSNR. Every point lies
+above the diagonal (dashed).}
+\label{fig:psnrbug}
+\end{figure}
+
+\subsection{Main comparison}
+\begin{table}[h]
+\centering
+\caption{Main comparison at the midterm operating point of each method, plus JPEG at
+$Q=50$. $\Delta$PSNR is measured against the JPEG RD curve at the same bpp. Times are per
+image (encode + decode) and for fitting on \nTrain{} images, on CPU.}
+\label{tab:main}
+\small
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+\textbf{Method} & \textbf{PSNR (dB)} & \textbf{SSIM} & \textbf{bpp} & \textbf{Ratio} &
+\textbf{$\Delta$PSNR vs JPEG} & \textbf{ms/img} & \textbf{Fit (s)} \\
+\midrule
+\csname @@input\endcsname generated/table_main.tex % primitive input (needed inside tabular)
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{figures/rd_curves.pdf}
+\caption{Rate--distortion curves on the \nTest{} test images: PSNR (left) and SSIM (right)
+against bits per pixel (log scale). Each line joins the settings of one method; the four
+autoencoder variants of Table~\ref{tab:ablation} are shown as stars. Higher and further
+left is better.}
+\label{fig:rd}
+\end{figure}
+
+Figure~\ref{fig:rd} shows the full sweeps, and Table~\ref{tab:main} gives one point per
+method.
+
+\textbf{JPEG dominates where it operates.} No other method reaches the JPEG curve at any
+rate between JPEG's lowest point ($Q{=}2$, 0.22\,bpp) and its highest ($Q{=}95$,
+3.8\,bpp). Among the transforms, the whole-image DCT with $T{=}50$ uses the same
+1.14\,bpp as JPEG $Q{=}50$, but it is 5.7\,dB worse in PSNR and 0.20 worse in SSIM. JPEG
+gets the same PSNR as that DCT setting with 2.9$\times$ fewer bits. The gap has three
+causes: JPEG's $8\times8$ blocks adapt to local content, its quantisation tables are
+frequency-weighted, and its Huffman coder is designed for the coefficient statistics,
+whereas our transforms use one global threshold, step-1 rounding and a generic zlib coder.
+The wavelet codec behaves the same way. The 3-level transform is more efficient than 1
+level (at $T{=}50$, $-6.1$ versus $-13.0$\,dB against JPEG), because it concentrates more
+energy in the small approximation band, but it remains 6--8\,dB below JPEG. SVD is the
+least efficient method. It needs $5.7$--$7\times$ the JPEG rate for equal PSNR, and at $k{=}40$ it
+lies above JPEG's whole rate range.
+
+\textbf{K-Means is the strongest non-JPEG codec at matched rate.} With $K{=}8$ grey levels
+it reaches 28.9\,dB and SSIM 0.85 at 1.5\,bpp ($-4.5$\,dB against JPEG). Its quantisation
+error is spatially uniform, so it keeps edges and texture (Figure~\ref{fig:qual}). In
+return it produces visible false contours in smooth regions such as sky and skin, and with
+$K{\le}4$ its PSNR falls quickly.
+
+\textbf{PCA and the autoencoder occupy a different regime.} They are the only methods
+below 0.22\,bpp: PCA with $k{=}30$ stores about 130\,bytes per image (0.026\,bpp, a ratio of
+305$\times$) and the $d{=}128$ autoencoder stores 90\,bytes (0.018\,bpp, 444$\times$). We
+do not compare them with JPEG at these rates, because baseline JPEG cannot go that low: its
+fixed headers and tables keep even $Q{=}2$ at about 1{,}090\,bytes per image. The quality is low for both: 15.8--19.4\,dB and SSIM
+0.30--0.34. Both methods reconstruct only the coarse layout of the image
+(Figure~\ref{fig:qual}). At the rates where both were measured, PCA has the higher PSNR:
+the $d{=}2048$ autoencoder (0.28\,bpp, 17.0\,dB) is below PCA with $k{=}300$ (0.24\,bpp,
+19.4\,dB), although the autoencoder's SSIM is slightly higher (0.34 versus 0.32). The only
+point where PCA meets the JPEG range, $k{=}300$, is 2.9\,dB below JPEG.
+
+\textbf{Cost.} The learned codecs carry a large shared model: 4.7--46\,MiB for the PCA
+basis and 5.3--79\,MiB for the autoencoder decoder in float32, compared with 8--32\,bytes
+for the K-Means palette. The model must be stored or sent once, which is only worthwhile
+for very large image collections. Per image, JPEG is the fastest codec (0.4\,ms); the
+autoencoder takes about 14\,ms on CPU, and our whole-image transforms 6--68\,ms.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{figures/qualitative.pdf}
+\caption{Reconstructions of four test images at the operating points of
+Table~\ref{tab:main}, with the PSNR of each image. JPEG, the wavelet and SVD codecs preserve the scene; the whole-image DCT adds
+ringing noise across the image; K-Means preserves edges but produces false contours in
+smooth regions; PCA and the autoencoder keep only a blurred layout of the scene at
+$\approx$0.03--0.06\,bpp.}
+\label{fig:qual}
+\end{figure}
+
+\subsection{Ablation Studies}
+\label{sec:ablation}
+Table~\ref{tab:ablation} varies the two main design choices of the autoencoder: the loss
+function (MSE+SSIM of Eq.~\ref{eq:loss} versus MSE only) and the latent size $d$, which is
+the only rate control. Figure~\ref{fig:training} shows the training curves.
+
+\begin{table}[h]
+\centering
+\caption{Autoencoder ablation. All variants use the same data, seed and schedule
+(at most 15 epochs, early stopping with patience 3). Validation loss values are not
+comparable across different loss functions.}
+\label{tab:ablation}
+\small
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}cccccccccc@{}}
+\toprule
+\textbf{$d$} & \textbf{Loss} & \textbf{Params} & \textbf{bpp} & \textbf{PSNR (dB)} & \textbf{SSIM} &
+\textbf{Epochs} & \textbf{Best val.\ loss} & \textbf{Train (min)} \\
+\midrule
+\csname @@input\endcsname generated/table_ablation.tex % primitive input (needed inside tabular)
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\textbf{Latent size.} $d$ is the autoencoder's only rate control, and its effect on quality is
+small. From $d{=}128$ to $d{=}2048$ the rate grows $16\times$ (0.018 to 0.28\,bpp) and the
+parameter count $15\times$, while PSNR rises only from 15.8 to 17.0\,dB and SSIM from 0.32 to
+0.34. The training loss of the $d{=}2048$ model is still falling when training stops at
+15 epochs, but its validation loss has flattened (0.337--0.351 over the last five epochs;
+Figure~\ref{fig:training}), so a longer schedule would mostly fit the training set. We do
+not expect it to close the gap of more than 10\,dB to the transform codecs. The small effect of $d$ shows
+that the bottleneck is not the latent width. The more likely limits are the training budget
+(2{,}000 images, $\le$15 CPU epochs) and an architecture that encodes a whole
+$200\times200$ image as one global vector, which discards spatial detail regardless of $d$.
+
+\textbf{Loss function.} Without the SSIM term (MSE only), PSNR rises by 0.6\,dB (16.3 to
+16.9\,dB) and SSIM is unchanged (0.32), so the SSIM term did not buy perceptual quality
+at this operating point. The rate, however, doubled from 0.058 to 0.109\,bpp. The latent
+size $d$ and the float16 storage are the same, so the difference comes entirely from
+zlib: with the SSIM term, more ReLU latent units are exactly zero, so the payload
+compresses better. This shows that, even without a rate term, the training loss changes
+the rate when the rate is measured on the payload. At matched rate the MSE-only model keeps a small advantage: the line joining the
+$d{=}512$ and $d{=}2048$ SSIM-loss models (linear in $\log$\,bpp) gives 16.6\,dB at
+0.109\,bpp, 0.35\,dB below the MSE-only model. With a single seed we do not consider this
+gain conclusive.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.62\linewidth]{figures/cnn_training.pdf}
+\caption{Training (solid) and validation (dashed) loss of the four autoencoder variants.}
+\label{fig:training}
+\end{figure}
+
+% =====================================================================
+\section{Discussion \& Limitations}
+\label{sec:discussion}
+% =====================================================================
+\textbf{Why the autoencoder fails.} Our autoencoder is trained only to reconstruct its
+input. Its rate is fixed by $d$, its latent is stored as unquantised float16 numbers, and
+it uses no entropy model. The learned codecs that beat JPEG and BPG
+\citep{balle2018hyperprior,minnen2018joint,he2022elic,liu2023tcm} differ from it in three
+ways. They train with a rate term, so the network learns which information is worth bits;
+they quantise the latent, so its precision matches its value; and they use a fully
+convolutional latent with spatial resolution, which keeps local detail. Ours compresses
+the whole image into one vector, which explains why its reconstructions keep only the
+coarse layout. The midterm conclusion that ``deep learning gives the best compression
+ratios'' was correct only as a statement about ratios, at a quality that no application
+would accept. The honest conclusion is that a plain autoencoder of this design is a
+dimensionality reducer, not a codec. In this sense it is a non-linear version of PCA, and
+on our data it does not outperform PCA.
+
+\textbf{Classical transforms.} The gap to JPEG is mostly a gap in engineering, not a
+property of the transforms: JPEG is itself a DCT codec. Our DCT and wavelet codecs use one
+global threshold, uniform step-1 quantisation and zlib, which together waste bits.
+Block transforms, frequency-weighted quantisation and an entropy coder designed for the
+coefficients would close much of the gap. These are exactly the course's JPEG pipeline.
+
+\textbf{Limitations.}
+\begin{itemize}
+  \item \emph{Intra-frame only.} Despite the project title, we code every frame
+  independently. Temporal prediction, motion compensation and residual coding are the
+  main source of gains in video codecs \citep{wiegand2003h264,lu2019dvc,li2023dcvcdc} and
+  are not studied here.
+  \item \emph{No learned-codec baseline.} We did not run a published learned codec (e.g.\
+  the CompressAI models of \citealp{begaint2020compressai}), so we cannot say how far our
+  autoencoder is from the state of the art on the same data.
+  \item \emph{Generic entropy coder.} zlib gives all methods the same rule, but it is far
+  from optimal for any of them; a dedicated arithmetic coder would lower every non-JPEG rate.
+  \item \emph{Small, single-seed study.} We used grayscale $200\times200$ images, 2{,}000
+  training images, CPU training of at most 15 epochs and one seed. The standard deviation
+  across images is reported, but run-to-run variance is not, so autoencoder differences
+  below about 0.5\,dB should not be over-interpreted.
+  \item \emph{Low-rate regime.} JPEG cannot reach the rates of PCA and the autoencoder, so
+  they have no reference point there.
+  \item \emph{Metrics.} PSNR and SSIM do not capture all visual artefacts (blocking,
+  false contours), and we ran no perceptual study.
+  \item \emph{Data.} Flickr8k images are owned by their Flickr authors and are used here
+  for research only.
+\end{itemize}
+
+% =====================================================================
+\section{Conclusion}
+\label{sec:conclusion}
+% =====================================================================
+We re-evaluated our midterm comparison of classical, machine-learning and autoencoder
+image codecs with a correct PSNR computation and a rate measured on each codec's own
+payload, on 1{,}000 Flickr8k test images. The correction overturns the midterm's main
+claim. PCA and the autoencoder are not ``high ratio at acceptable quality'': they reach
+high ratios only at 16--19\,dB, and the reported 28.5\,dB came from an integer-overflow
+floor. JPEG remains the best codec at every rate it can reach, K-Means is the strongest
+alternative at usable quality, and SVD is the least efficient. The ablation shows that
+neither a wider latent nor the choice of loss lets a reconstruction-only autoencoder
+compete. Natural next steps are to add a quantised latent with a learned entropy model
+and a rate term, to compare against a pretrained CompressAI model, and to extend the
+pipeline to video with inter-frame prediction.
+
+\paragraph{AI-tool disclosure.} Code refactoring, test scaffolding, experiment scripts and the
+drafting of this report were AI-assisted (Claude). Every reported number is produced by the
+scripts in the repository from the saved results, and the results were reviewed by the author.
+
+\paragraph{Code.} {\small\url{https://github.com/Esmtra/Deep-Learning-Driven-Video-Compression}}
+\\(README, \texttt{requirements.txt}, configuration files, tests).
+
+\bibliographystyle{unsrtnat}
+\bibliography{references}
+
+\appendix
+\section{Additional Results}
+\label{sec:appendix}
+Table~\ref{tab:all} lists every configuration that was evaluated. Model size is the shared
+side information that a decoder must hold once (PCA basis, K-Means palette, decoder weights
+in float32), not charged per image.
+
+\begin{table}[h!]
+\centering
+\caption{All evaluated configurations on the \nTest{} test images.}
+\label{tab:all}
+\small
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+\textbf{Configuration} & \textbf{PSNR (dB)} & \textbf{SSIM} & \textbf{bpp} & \textbf{Ratio} &
+\textbf{Model (KiB)} & \textbf{ms/img} \\
+\midrule
+\csname @@input\endcsname generated/table_all.tex % primitive input (needed inside tabular)
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\paragraph{Reproducing the results.}
+\begin{verbatim}
+pip install -r requirements.txt
+python scripts/run_benchmark.py --config configs/default.yaml
+python scripts/run_benchmark.py --config configs/jpeg_sweep.yaml
+python scripts/make_report_assets.py
+cd report && pdflatex report && bibtex report && pdflatex report && pdflatex report
+\end{verbatim}
+
+\end{document}

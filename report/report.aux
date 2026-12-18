@@ -1,0 +1,119 @@
+\relax 
+\providecommand\hyper@newdestlabel[2]{}
+\providecommand\HyField@AuxAddToFields[1]{}
+\providecommand\HyField@AuxAddToCoFields[2]{}
+\citation{wiegand2003h264}
+\citation{lu2019dvc,li2023dcvcdc}
+\citation{gonzalez2018dip}
+\citation{wallace1992jpeg}
+\@writefile{toc}{\contentsline {section}{\numberline {1}Introduction}{1}{section.1}\protected@file@percent }
+\newlabel{sec:intro}{{1}{1}{Introduction}{section.1}{}}
+\citation{ahmed1974dct}
+\citation{wallace1992jpeg}
+\citation{mallat1989wavelet}
+\citation{skodras2001jpeg2000}
+\citation{andrews1976svd}
+\@writefile{toc}{\contentsline {paragraph}{Summary of findings.}{2}{section*.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {2}Related Work}{2}{section.2}\protected@file@percent }
+\newlabel{sec:related}{{2}{2}{Related Work}{section.2}{}}
+\@writefile{toc}{\contentsline {paragraph}{Classical transform coding.}{2}{section*.2}\protected@file@percent }
+\citation{dony1995neural}
+\citation{gersho1992vq}
+\citation{theis2017cae}
+\citation{balle2018hyperprior}
+\citation{minnen2018joint}
+\citation{cheng2020gmm}
+\citation{he2022elic}
+\citation{liu2023tcm}
+\citation{jiang2023mlic}
+\citation{mentzer2020hific}
+\citation{yang2023diffusion}
+\citation{begaint2020compressai}
+\citation{wiegand2003h264}
+\citation{lu2019dvc,li2023dcvcdc}
+\citation{wang2004ssim}
+\@writefile{toc}{\contentsline {paragraph}{Learned linear and clustering codecs.}{3}{section*.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{End-to-end learned image compression.}{3}{section*.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Video.}{3}{section*.5}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Quality metrics.}{3}{section*.6}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {3}Method}{3}{section.3}\protected@file@percent }
+\newlabel{sec:method}{{3}{3}{Method}{section.3}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.1}Classical codecs}{3}{subsection.3.1}\protected@file@percent }
+\citation{kingma2015adam}
+\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces (a) The common codec interface used by every method; the rate is measured on the payload, not on the reconstructed image. (b) The convolutional autoencoder. Each encoder block is Conv$3{\times }3$ $\rightarrow $ LeakyReLU(0.1) $\rightarrow $ BatchNorm $\rightarrow $ MaxPool; the decoder mirrors it with transposed convolutions and upsampling. The orange $1{\times }1$ bottleneck is new since the midterm.}}{4}{figure.caption.7}\protected@file@percent }
+\providecommand*\caption@xref[2]{\@setref\relax\@undefined{#1}}
+\newlabel{fig:arch}{{1}{4}{(a) The common codec interface used by every method; the rate is measured on the payload, not on the reconstructed image. (b) The convolutional autoencoder. Each encoder block is Conv$3{\times }3$ $\rightarrow $ LeakyReLU(0.1) $\rightarrow $ BatchNorm $\rightarrow $ MaxPool; the decoder mirrors it with transposed convolutions and upsampling. The orange $1{\times }1$ bottleneck is new since the midterm}{figure.caption.7}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.2}Machine-learning codecs}{4}{subsection.3.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.3}Convolutional autoencoder}{4}{subsection.3.3}\protected@file@percent }
+\newlabel{eq:loss}{{1}{4}{Convolutional autoencoder}{equation.3.1}{}}
+\citation{hodosh2013flickr8k}
+\citation{balle2018hyperprior}
+\citation{wang2004ssim}
+\citation{lee2019pywavelets}
+\@writefile{toc}{\contentsline {section}{\numberline {4}Experimental Setup}{5}{section.4}\protected@file@percent }
+\newlabel{sec:setup}{{4}{5}{Experimental Setup}{section.4}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.1}Dataset}{5}{subsection.4.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.2}Baseline(s)}{5}{subsection.4.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.3}Metrics \& Protocol}{5}{subsection.4.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {5}Results}{5}{section.5}\protected@file@percent }
+\newlabel{sec:results}{{5}{5}{Results}{section.5}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.1}Correcting the midterm numbers}{5}{subsection.5.1}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {1}{\ignorespaces Midterm settings: numbers published in the midterm report versus the corrected re-evaluation on 1,000{} test images. ``Saving'' is $1-$(stored size / raw size): in the midterm it came from re-saved JPEG files, now it is the codec's own payload. $^\dagger $The midterm autoencoder had no bottleneck layer; the corrected row uses the architecture of Figure~\ref {fig:arch}b.}}{6}{table.caption.8}\protected@file@percent }
+\newlabel{tab:midterm}{{1}{6}{Midterm settings: numbers published in the midterm report versus the corrected re-evaluation on \nTest {} test images. ``Saving'' is $1-$(stored size / raw size): in the midterm it came from re-saved JPEG files, now it is the codec's own payload. $^\dagger $The midterm autoencoder had no bottleneck layer; the corrected row uses the architecture of Figure~\ref {fig:arch}b}{table.caption.8}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces PSNR of 12 test images per method as computed by the midterm code (8-bit arithmetic) against the correct value. No old value falls below the 24.1\,dB floor (red dashed line), and the lowest-quality reconstructions are overestimated the most: PCA and the autoencoder are scored at $\approx $28\,dB whatever their true PSNR. Every point lies above the diagonal (dashed).}}{6}{figure.caption.9}\protected@file@percent }
+\newlabel{fig:psnrbug}{{2}{6}{PSNR of 12 test images per method as computed by the midterm code (8-bit arithmetic) against the correct value. No old value falls below the 24.1\,dB floor (red dashed line), and the lowest-quality reconstructions are overestimated the most: PCA and the autoencoder are scored at $\approx $28\,dB whatever their true PSNR. Every point lies above the diagonal (dashed)}{figure.caption.9}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.2}Main comparison}{7}{subsection.5.2}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {2}{\ignorespaces Main comparison at the midterm operating point of each method, plus JPEG at $Q=50$. $\Delta $PSNR is measured against the JPEG RD curve at the same bpp. Times are per image (encode + decode) and for fitting on 2,000{} images, on CPU.}}{7}{table.caption.10}\protected@file@percent }
+\newlabel{tab:main}{{2}{7}{Main comparison at the midterm operating point of each method, plus JPEG at $Q=50$. $\Delta $PSNR is measured against the JPEG RD curve at the same bpp. Times are per image (encode + decode) and for fitting on \nTrain {} images, on CPU}{table.caption.10}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces Rate--distortion curves on the 1,000{} test images: PSNR (left) and SSIM (right) against bits per pixel (log scale). Each line joins the settings of one method; the four autoencoder variants of Table~\ref {tab:ablation} are shown as stars. Higher and further left is better.}}{7}{figure.caption.11}\protected@file@percent }
+\newlabel{fig:rd}{{3}{7}{Rate--distortion curves on the \nTest {} test images: PSNR (left) and SSIM (right) against bits per pixel (log scale). Each line joins the settings of one method; the four autoencoder variants of Table~\ref {tab:ablation} are shown as stars. Higher and further left is better}{figure.caption.11}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces Reconstructions of four test images at the operating points of Table~\ref {tab:main}, with the PSNR of each image. JPEG, the wavelet and SVD codecs preserve the scene; the whole-image DCT adds ringing noise across the image; K-Means preserves edges but produces false contours in smooth regions; PCA and the autoencoder keep only a blurred layout of the scene at $\approx $0.03--0.06\,bpp.}}{8}{figure.caption.12}\protected@file@percent }
+\newlabel{fig:qual}{{4}{8}{Reconstructions of four test images at the operating points of Table~\ref {tab:main}, with the PSNR of each image. JPEG, the wavelet and SVD codecs preserve the scene; the whole-image DCT adds ringing noise across the image; K-Means preserves edges but produces false contours in smooth regions; PCA and the autoencoder keep only a blurred layout of the scene at $\approx $0.03--0.06\,bpp}{figure.caption.12}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.3}Ablation Studies}{8}{subsection.5.3}\protected@file@percent }
+\newlabel{sec:ablation}{{5.3}{8}{Ablation Studies}{subsection.5.3}{}}
+\citation{balle2018hyperprior,minnen2018joint,he2022elic,liu2023tcm}
+\@writefile{lot}{\contentsline {table}{\numberline {3}{\ignorespaces Autoencoder ablation. All variants use the same data, seed and schedule (at most 15 epochs, early stopping with patience 3). Validation loss values are not comparable across different loss functions.}}{9}{table.caption.13}\protected@file@percent }
+\newlabel{tab:ablation}{{3}{9}{Autoencoder ablation. All variants use the same data, seed and schedule (at most 15 epochs, early stopping with patience 3). Validation loss values are not comparable across different loss functions}{table.caption.13}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {5}{\ignorespaces Training (solid) and validation (dashed) loss of the four autoencoder variants.}}{9}{figure.caption.14}\protected@file@percent }
+\newlabel{fig:training}{{5}{9}{Training (solid) and validation (dashed) loss of the four autoencoder variants}{figure.caption.14}{}}
+\citation{wiegand2003h264,lu2019dvc,li2023dcvcdc}
+\citation{begaint2020compressai}
+\@writefile{toc}{\contentsline {section}{\numberline {6}Discussion \& Limitations}{10}{section.6}\protected@file@percent }
+\newlabel{sec:discussion}{{6}{10}{Discussion \& Limitations}{section.6}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {7}Conclusion}{10}{section.7}\protected@file@percent }
+\newlabel{sec:conclusion}{{7}{10}{Conclusion}{section.7}{}}
+\bibstyle{unsrtnat}
+\bibdata{references}
+\bibcite{wiegand2003h264}{{1}{2003}{{Wiegand et~al.}}{{Wiegand, Sullivan, Bj{\o }ntegaard, and Luthra}}}
+\bibcite{lu2019dvc}{{2}{2019}{{Lu et~al.}}{{Lu, Ouyang, Xu, Zhang, Cai, and Gao}}}
+\bibcite{li2023dcvcdc}{{3}{2023}{{Li et~al.}}{{Li, Li, and Lu}}}
+\bibcite{gonzalez2018dip}{{4}{2018}{{Gonzalez and Woods}}{{}}}
+\bibcite{wallace1992jpeg}{{5}{1992}{{Wallace}}{{}}}
+\bibcite{ahmed1974dct}{{6}{1974}{{Ahmed et~al.}}{{Ahmed, Natarajan, and Rao}}}
+\bibcite{mallat1989wavelet}{{7}{1989}{{Mallat}}{{}}}
+\bibcite{skodras2001jpeg2000}{{8}{2001}{{Skodras et~al.}}{{Skodras, Christopoulos, and Ebrahimi}}}
+\bibcite{andrews1976svd}{{9}{1976}{{Andrews and Patterson}}{{}}}
+\bibcite{dony1995neural}{{10}{1995}{{Dony and Haykin}}{{}}}
+\bibcite{gersho1992vq}{{11}{1992}{{Gersho and Gray}}{{}}}
+\bibcite{theis2017cae}{{12}{2017}{{Theis et~al.}}{{Theis, Shi, Cunningham, and Husz{\'a}r}}}
+\bibcite{balle2018hyperprior}{{13}{2018}{{Ball{\'e} et~al.}}{{Ball{\'e}, Minnen, Singh, Hwang, and Johnston}}}
+\@writefile{toc}{\contentsline {paragraph}{AI-tool disclosure.}{11}{section*.15}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Code.}{11}{section*.16}\protected@file@percent }
+\bibcite{minnen2018joint}{{14}{2018}{{Minnen et~al.}}{{Minnen, Ball{\'e}, and Toderici}}}
+\bibcite{cheng2020gmm}{{15}{2020}{{Cheng et~al.}}{{Cheng, Sun, Takeuchi, and Katto}}}
+\bibcite{he2022elic}{{16}{2022}{{He et~al.}}{{He, Yang, Peng, Ma, Qin, and Wang}}}
+\bibcite{liu2023tcm}{{17}{2023}{{Liu et~al.}}{{Liu, Sun, and Katto}}}
+\bibcite{jiang2023mlic}{{18}{2023}{{Jiang et~al.}}{{Jiang, Yang, Zhai, Ning, Gao, and Wang}}}
+\bibcite{mentzer2020hific}{{19}{2020}{{Mentzer et~al.}}{{Mentzer, Toderici, Tschannen, and Agustsson}}}
+\bibcite{yang2023diffusion}{{20}{2023}{{Yang and Mandt}}{{}}}
+\bibcite{begaint2020compressai}{{21}{2020}{{B{\'e}gaint et~al.}}{{B{\'e}gaint, Racap{\'e}, Feltman, and Pushparaja}}}
+\bibcite{wang2004ssim}{{22}{2004}{{Wang et~al.}}{{Wang, Bovik, Sheikh, and Simoncelli}}}
+\bibcite{kingma2015adam}{{23}{2015}{{Kingma and Ba}}{{}}}
+\bibcite{hodosh2013flickr8k}{{24}{2013}{{Hodosh et~al.}}{{Hodosh, Young, and Hockenmaier}}}
+\bibcite{lee2019pywavelets}{{25}{2019}{{Lee et~al.}}{{Lee, Gommers, Waselewski, Wohlfahrt, and O'Leary}}}
+\@writefile{toc}{\contentsline {section}{\numberline {A}Additional Results}{13}{appendix.A}\protected@file@percent }
+\newlabel{sec:appendix}{{A}{13}{Additional Results}{appendix.A}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {4}{\ignorespaces All evaluated configurations on the 1,000{} test images.}}{13}{table.caption.18}\protected@file@percent }
+\newlabel{tab:all}{{4}{13}{All evaluated configurations on the \nTest {} test images}{table.caption.18}{}}
+\@writefile{toc}{\contentsline {paragraph}{Reproducing the results.}{13}{section*.19}\protected@file@percent }
+\gdef \@abspage@last{13}
